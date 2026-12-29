@@ -1,0 +1,99 @@
+name: PHPUnit 14 --parallel
+
+on:
+  push:
+    branches: [investigate-phpunit14-parallel]
+
+permissions:
+  contents: read
+
+env:
+  LIMIT: '400'
+  HISTORY_FILE: build/history/test-run-history
+
+jobs:
+  runs:
+    name: ${{ matrix.kind }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [timed, workers, paratest]
+    # The services of tests.yml.
+    services:
+      memcached:
+        image: memcached:1.6-alpine
+        ports: ['11211:11211']
+      mysql:
+        image: mysql:9.7
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: yes
+          MYSQL_DATABASE: forge
+        ports: ['3306']
+        options: --health-cmd="mysqladmin ping" --health-start-period=30s --health-interval=10s --health-timeout=5s --health-retries=10
+      redis:
+        image: redis:7.0
+        ports: ['6379:6379']
+        options: --entrypoint redis-server
+      dynamodb:
+        image: amazon/dynamodb-local:2.0.0
+        ports: ['8888:8000']
+    env:
+      DB_USERNAME: root
+      DYNAMODB_CACHE_TABLE: laravel_dynamodb_test
+      DYNAMODB_ENDPOINT: http://localhost:8888
+      AWS_ACCESS_KEY_ID: randomKey
+      AWS_SECRET_ACCESS_KEY: randomSecret
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: echo "DB_PORT=${{ job.services.mysql.ports[3306] }}" >> "$GITHUB_ENV"
+      - name: Use PHPUnit 13.4 and ParaTest
+        if: matrix.kind == 'paratest'
+        run: |
+          cp .github/repro/paratest/composer.json composer.json
+          cp .github/repro/paratest/AfterEachTestExtension.php tests/
+      - uses: ./.github/actions/setup-php-project
+        with:
+          php-version: '8.5'
+          extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, gd, imagick, redis, memcached, gmp, igbinary, msgpack, :php-psr, pcntl
+          ini-values: error_reporting=E_ALL
+          redis-configure-opts: --enable-redis --enable-redis-igbinary --enable-redis-msgpack --enable-redis-lzf --with-liblzf --enable-redis-zstd --with-libzstd --enable-redis-lz4 --with-liblz4
+          redis-libs: liblz4-dev, liblzf-dev, libzstd-dev
+      - name: Versions
+        run: php -v; nproc; free -m; vendor/bin/phpunit --version; composer show | grep -E '^(phpunit|brianium|orchestra|mockery)/'
+      - name: Record test durations (discarded run)
+        run: |
+          .github/repro/run-phpunit.sh warmup
+          tail -n 40 build/runs/warmup/output.txt
+          ls -la .phpunit.cache; mkdir -p build/history
+          if [ -f .phpunit.cache/test-run-history ]; then cp .phpunit.cache/test-run-history build/history/; fi
+          mkdir -p build/warmup && mv build/runs/warmup build/warmup/
+      - name: Runs
+        run: |
+          export TIMED=1
+          if [ -f "$HISTORY_FILE" ]; then export HISTORY=$HISTORY_FILE; elif [ ${{ matrix.kind }} != paratest ]; then echo 'no history'; exit 1; fi
+          run=.github/repro/run-phpunit.sh
+          case ${{ matrix.kind }} in
+            timed)
+              for i in 1 2 3; do
+                $run seq-$i
+                $run par2-$i --parallel 2
+                $run par4-$i --parallel 4
+              done ;;
+            workers)
+              $run seq-1
+              mkdir -p build/runs/events-1 && echo 4 > build/runs/events-1/workers
+              $run events-1 --parallel 4 --log-events-text build/runs/events-1/events.txt ;;
+            paratest)
+              for i in 1 2 3; do
+                $run seq-$i
+                BIN=vendor/bin/paratest $run paratest-$i --processes 4
+              done ;;
+          esac
+      - uses: ./.github/actions/compare
+        with:
+          artifact: ${{ matrix.kind }}
+          options: ${{ matrix.kind == 'paratest' && '--outcomes-only' || '' }}
