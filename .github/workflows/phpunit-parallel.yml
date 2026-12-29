@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [timed, workers, paratest]
+        kind: [private, shuffled]
     # The services of tests.yml.
     services:
       memcached:
@@ -78,6 +78,12 @@ jobs:
           if [ -f "$HISTORY_FILE" ]; then export HISTORY=$HISTORY_FILE; elif [ ${{ matrix.kind }} != paratest ]; then echo 'no history'; exit 1; fi
           run=.github/repro/run-phpunit.sh
           case ${{ matrix.kind }} in
+            private)
+              $run seq-1
+              for i in 1 2 3; do PRIVATE_APP=1 $run private4-$i --parallel 4; done ;;
+            shuffled)
+              $run seq-1
+              for i in 1 2; do $run shuffled-$i --order-by random --random-seed $i; done ;;
             timed)
               for i in 1 2 3; do
                 $run seq-$i
