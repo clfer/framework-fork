@@ -87,7 +87,7 @@
         "pda/pheanstalk": "^7.0.0 || ^8.0.0",
         "php-http/discovery": "^1.15",
         "phpstan/phpstan": "2.4.1",
-        "phpunit/phpunit": "^11.5.50 || ^12.5.8 || ^13.0.3",
+        "phpunit/phpunit": "13.4.99",
         "predis/predis": "^2.3 || ^3.0",
         "rector/rector": "2.9.7",
         "resend/resend-php": "^1.0",
@@ -96,7 +96,8 @@
         "symfony/mercure": "^0.8.0",
         "symfony/psr-http-message-bridge": "^7.4.0 || ^8.0.0",
         "symfony/translation": "^7.4.0 || ^8.0.0",
-        "web-token/jwt-library": "^4.1"
+        "web-token/jwt-library": "^4.1",
+        "sebastian/choice-sequence": "^1.0@dev"
     },
     "replace": {
         "illuminate/auth": "self.version",
@@ -235,5 +236,67 @@
         "branch-alias": {
             "dev-master": "13.0.x-dev"
         }
-    }
+    },
+    "repositories": [
+        {
+            "type": "package",
+            "package": {
+                "name": "phpunit/phpunit",
+                "version": "13.4.99",
+                "source": {
+                    "type": "git",
+                    "url": "https://github.com/sebastianbergmann/phpunit.git",
+                    "reference": "76afc06b042144984f872ad714295d053aa82675"
+                },
+                "dist": {
+                    "type": "zip",
+                    "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/76afc06b042144984f872ad714295d053aa82675",
+                    "reference": "76afc06b042144984f872ad714295d053aa82675"
+                },
+                "require": {
+                    "php": ">=8.5.12",
+                    "ext-dom": "*",
+                    "ext-filter": "*",
+                    "ext-json": "*",
+                    "ext-libxml": "*",
+                    "ext-mbstring": "*",
+                    "ext-sqlite3": "*",
+                    "ext-xmlwriter": "*",
+                    "fidry/cpu-core-counter": "^1.5.0",
+                    "nikic/php-parser": "^5.10.0",
+                    "phpunit/php-code-coverage": "^14.7.3",
+                    "phpunit/php-file-iterator": "^7.0.2",
+                    "phpunit/php-invoker": "^7.0.0",
+                    "phpunit/php-text-template": "^6.0.1",
+                    "phpunit/php-timer": "^9.0.0",
+                    "sebastian/choice-sequence": "^1.0@dev",
+                    "sebastian/cli-parser": "^5.0.1",
+                    "sebastian/comparator": "^8.4.1",
+                    "sebastian/diff": "^9.0.2",
+                    "sebastian/environment": "^9.3.3",
+                    "sebastian/exporter": "^8.2.1",
+                    "sebastian/file-filter": "^1.0",
+                    "sebastian/git-state": "^1.1",
+                    "sebastian/global-state": "^9.0.3",
+                    "sebastian/object-enumerator": "^8.1.0",
+                    "sebastian/recursion-context": "^8.0.1",
+                    "sebastian/type": "^7.0.2",
+                    "sebastian/version": "^7.1.0",
+                    "sebastian/version-requirement": "^1.0.0",
+                    "staabm/side-effects-detector": "^1.0.6"
+                },
+                "autoload": {
+                    "classmap": [
+                        "src/"
+                    ],
+                    "files": [
+                        "src/Framework/Assert/Functions.php"
+                    ]
+                },
+                "bin": [
+                    "phpunit"
+                ]
+            }
+        }
+    ]
 }
